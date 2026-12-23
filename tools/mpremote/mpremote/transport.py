@@ -114,17 +114,21 @@ def _quote_path(path: str) -> str:
 # raises it as the corresponding OSError-derived exception.
 def _convert_filesystem_error(e, info):
     if "OSError" in e.error_output:
+        last_line = e.error_output.splitlines()[-1]
+        match = re.match(r"OSError: \[Errno (\d+)\](?: |$)", last_line)
+        # CircuitPython may append a filename that itself contains an errno name.
+        message = last_line[match.end() :].partition(":")[0] if match else e.error_output
         for code, estr in [
             *errno.errorcode.items(),
             (errno.EOPNOTSUPP, "EOPNOTSUPP"),
         ]:
-            if estr in e.error_output:
+            if estr in message:
                 return OSError(code, info)
 
         # Some targets don't render OSError with the name of the errno, so in these
         # cases support an explicit mapping of errnos to known numeric codes.
-        error_lines = e.error_output.splitlines()
-        match = re.match(r"OSError: (\d+)$", error_lines[-1])
+        if not match:
+            match = re.match(r"OSError: (\d+)$", last_line)
         if match:
             value = int(match.group(1), 10)
             if value in MP_ERRNO_TABLE:

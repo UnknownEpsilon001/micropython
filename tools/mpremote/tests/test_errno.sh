@@ -34,5 +34,11 @@ $MPREMOTE exec "fs.error = OSError(errno.$errno, '')"
 $MPREMOTE cat :$errno.py || echo "expect error"
 done
 
+for path in missing.py EISDIR.py ; do
+echo -----
+$MPREMOTE exec "fs.error = OSError('[Errno 2] No such file/directory: $path')"
+$MPREMOTE cat :$path || echo "expect error"
+done
+
 echo -----
 $MPREMOTE exec "vfs.umount('/fs')"
